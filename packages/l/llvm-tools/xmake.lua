@@ -4,19 +4,12 @@
     set_description("clangd and clang-format binaries extracted from LLVM releases")
     set_license("Apache-2.0 WITH LLVM-exception")
 
-    -- Add real hashes after publishing release assets. Example:
-    -- add_versions("21.1.0", "<sha256>")
-
-    if is_plat("windows") then
+    if is_host("windows") then
         add_urls("https://github.com/zzxzzk115/llvm-tools/releases/download/$(version)/llvm-tools-$(version)-windows-x64.zip")
-    elseif is_plat("linux") then
+        add_versions("21.1.0", "3ea0d6ee78ed6baeb2a8cacba3fa750dad518a864612e7b1b74882882a62e6f0")
+    elseif is_host("linux") then
         add_urls("https://github.com/zzxzzk115/llvm-tools/releases/download/$(version)/llvm-tools-$(version)-linux-x64.tar.xz")
-    elseif is_plat("macosx") then
-        if os.arch() == "arm64" then
-            add_urls("https://github.com/zzxzzk115/llvm-tools/releases/download/$(version)/llvm-tools-$(version)-macos-arm64.tar.xz")
-        else
-            add_urls("https://github.com/zzxzzk115/llvm-tools/releases/download/$(version)/llvm-tools-$(version)-macos-x64.tar.xz")
-        end
+        add_versions("21.1.0", "f463100966cc646f76c45e8f90bbff6602b92be9bbeccc8b57b89a48319adad1")
     end
 
     on_install(function (package)
@@ -29,5 +22,3 @@
         assert(os.isfile(path.join(package:installdir(), "bin", "clang-format" .. ext)))
     end)
 package_end()
-
-
