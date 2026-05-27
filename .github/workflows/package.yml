@@ -1,0 +1,118 @@
+﻿name: package llvm tools
+
+on:
+  workflow_dispatch:
+    inputs:
+      llvm_version:
+        description: LLVM version to package
+        required: true
+        default: 21.1.0
+      llvm_windows_url:
+        description: Windows LLVM archive URL
+        required: true
+        default: https://github.com/xmake-mirror/llvm-windows/releases/download/21.1.0/clang+llvm-21.1.0-win64.zip
+      llvm_linux_url:
+        description: Linux LLVM archive URL
+        required: true
+        default: https://github.com/llvm/llvm-project/releases/download/llvmorg-21.1.0/clang+llvm-21.1.0-x86_64-linux-gnu-ubuntu-24.04.tar.xz
+      llvm_macos_x64_url:
+        description: macOS x64 LLVM archive URL
+        required: true
+        default: https://github.com/llvm/llvm-project/releases/download/llvmorg-21.1.0/clang+llvm-21.1.0-x86_64-apple-darwin.tar.xz
+      llvm_macos_arm64_url:
+        description: macOS arm64 LLVM archive URL
+        required: true
+        default: https://github.com/llvm/llvm-project/releases/download/llvmorg-21.1.0/clang+llvm-21.1.0-arm64-apple-darwin.tar.xz
+
+permissions:
+  contents: write
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: windows
+            arch: x64
+            url_input: llvm_windows_url
+            archive_ext: zip
+            clangd: clangd.exe
+            clang_format: clang-format.exe
+            output_ext: zip
+          - platform: linux
+            arch: x64
+            url_input: llvm_linux_url
+            archive_ext: tar.xz
+            clangd: clangd
+            clang_format: clang-format
+            output_ext: tar.xz
+          - platform: macos
+            arch: x64
+            url_input: llvm_macos_x64_url
+            archive_ext: tar.xz
+            clangd: clangd
+            clang_format: clang-format
+            output_ext: tar.xz
+          - platform: macos
+            arch: arm64
+            url_input: llvm_macos_arm64_url
+            archive_ext: tar.xz
+            clangd: clangd
+            clang_format: clang-format
+            output_ext: tar.xz
+
+    steps:
+      - name: Select URL
+        id: vars
+        shell: bash
+        run: |
+          case "${{ matrix.url_input }}" in
+            llvm_windows_url) url="${{ inputs.llvm_windows_url }}" ;;
+            llvm_linux_url) url="${{ inputs.llvm_linux_url }}" ;;
+            llvm_macos_x64_url) url="${{ inputs.llvm_macos_x64_url }}" ;;
+            llvm_macos_arm64_url) url="${{ inputs.llvm_macos_arm64_url }}" ;;
+          esac
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+
+      - name: Download LLVM archive
+        shell: bash
+        run: |
+          curl -L --retry 5 --retry-delay 5 -o llvm.${{ matrix.archive_ext }} '${{ steps.vars.outputs.url }}'
+
+      - name: Extract selected tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p extract package/bin
+          if [ '${{ matrix.archive_ext }}' = 'zip' ]; then
+            unzip -q llvm.zip -d extract
+          else
+            tar -xf llvm.tar.xz -C extract
+          fi
+          clangd_path=$(find extract -type f -path '*/bin/${{ matrix.clangd }}' | head -n 1)
+          clang_format_path=$(find extract -type f -path '*/bin/${{ matrix.clang_format }}' | head -n 1)
+          test -n "$clangd_path"
+          test -n "$clang_format_path"
+          cp "$clangd_path" package/bin/${{ matrix.clangd }}
+          cp "$clang_format_path" package/bin/${{ matrix.clang_format }}
+          chmod +x package/bin/* || true
+
+      - name: Create package archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          name='llvm-tools-${{ inputs.llvm_version }}-${{ matrix.platform }}-${{ matrix.arch }}'
+          if [ '${{ matrix.output_ext }}' = 'zip' ]; then
+            (cd package && zip -qr "../$name.zip" .)
+          else
+            tar -C package -cJf "$name.tar.xz" .
+          fi
+
+      - name: Upload release asset
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.llvm_version }}
+          name: LLVM Tools ${{ inputs.llvm_version }}
+          files: llvm-tools-${{ inputs.llvm_version }}-${{ matrix.platform }}-${{ matrix.arch }}.${{ matrix.output_ext }}
