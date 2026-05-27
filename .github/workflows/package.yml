@@ -7,22 +7,6 @@ on:
         description: LLVM version to package
         required: true
         default: 21.1.0
-      llvm_windows_url:
-        description: Windows LLVM archive URL
-        required: true
-        default: https://github.com/xmake-mirror/llvm-windows/releases/download/21.1.0/clang+llvm-21.1.0-win64.zip
-      llvm_linux_url:
-        description: Linux LLVM archive URL
-        required: true
-        default: https://github.com/llvm/llvm-project/releases/download/llvmorg-21.1.0/clang+llvm-21.1.0-x86_64-linux-gnu-ubuntu-24.04.tar.xz
-      llvm_macos_x64_url:
-        description: macOS x64 LLVM archive URL
-        required: true
-        default: https://github.com/llvm/llvm-project/releases/download/llvmorg-21.1.0/clang+llvm-21.1.0-x86_64-apple-darwin.tar.xz
-      llvm_macos_arm64_url:
-        description: macOS arm64 LLVM archive URL
-        required: true
-        default: https://github.com/llvm/llvm-project/releases/download/llvmorg-21.1.0/clang+llvm-21.1.0-arm64-apple-darwin.tar.xz
 
 permissions:
   contents: write
@@ -36,60 +20,52 @@ jobs:
         include:
           - platform: windows
             arch: x64
-            url_input: llvm_windows_url
-            archive_ext: zip
+            url: https://github.com/xmake-mirror/llvm-windows/releases/download/21.1.0/clang+llvm-21.1.0-win64.zip
+            archive_name: llvm.zip
+            archive_kind: zip
             clangd: clangd.exe
             clang_format: clang-format.exe
             output_ext: zip
           - platform: linux
             arch: x64
-            url_input: llvm_linux_url
-            archive_ext: tar.xz
+            url: https://github.com/llvm/llvm-project/releases/download/llvmorg-21.1.0/clang+llvm-21.1.0-x86_64-linux-gnu-ubuntu-24.04.tar.xz
+            archive_name: llvm.tar.xz
+            archive_kind: tar.xz
             clangd: clangd
             clang_format: clang-format
             output_ext: tar.xz
           - platform: macos
             arch: x64
-            url_input: llvm_macos_x64_url
-            archive_ext: tar.xz
+            url: https://github.com/llvm/llvm-project/releases/download/llvmorg-21.1.0/clang+llvm-21.1.0-x86_64-apple-darwin.tar.xz
+            archive_name: llvm.tar.xz
+            archive_kind: tar.xz
             clangd: clangd
             clang_format: clang-format
             output_ext: tar.xz
           - platform: macos
             arch: arm64
-            url_input: llvm_macos_arm64_url
-            archive_ext: tar.xz
+            url: https://github.com/llvm/llvm-project/releases/download/llvmorg-21.1.0/clang+llvm-21.1.0-arm64-apple-darwin.tar.xz
+            archive_name: llvm.tar.xz
+            archive_kind: tar.xz
             clangd: clangd
             clang_format: clang-format
             output_ext: tar.xz
 
     steps:
-      - name: Select URL
-        id: vars
-        shell: bash
-        run: |
-          case "${{ matrix.url_input }}" in
-            llvm_windows_url) url="${{ inputs.llvm_windows_url }}" ;;
-            llvm_linux_url) url="${{ inputs.llvm_linux_url }}" ;;
-            llvm_macos_x64_url) url="${{ inputs.llvm_macos_x64_url }}" ;;
-            llvm_macos_arm64_url) url="${{ inputs.llvm_macos_arm64_url }}" ;;
-          esac
-          echo "url=$url" >> "$GITHUB_OUTPUT"
-
       - name: Download LLVM archive
         shell: bash
         run: |
-          curl -L --retry 5 --retry-delay 5 -o llvm.${{ matrix.archive_ext }} '${{ steps.vars.outputs.url }}'
+          curl -L --retry 5 --retry-delay 5 -o '${{ matrix.archive_name }}' '${{ matrix.url }}'
 
       - name: Extract selected tools
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p extract package/bin
-          if [ '${{ matrix.archive_ext }}' = 'zip' ]; then
-            unzip -q llvm.zip -d extract
+          if [ '${{ matrix.archive_kind }}' = 'zip' ]; then
+            unzip -q '${{ matrix.archive_name }}' -d extract
           else
-            tar -xf llvm.tar.xz -C extract
+            tar -xf '${{ matrix.archive_name }}' -C extract
           fi
           clangd_path=$(find extract -type f -path '*/bin/${{ matrix.clangd }}' | head -n 1)
           clang_format_path=$(find extract -type f -path '*/bin/${{ matrix.clang_format }}' | head -n 1)
