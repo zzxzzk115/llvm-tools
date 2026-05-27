@@ -34,9 +34,7 @@ The package expects assets named:
 ```text
 llvm-tools-<version>-windows-x64.zip
 llvm-tools-<version>-linux-x64.tar.xz
-llvm-tools-<version>-macos-x64.tar.xz
-llvm-tools-<version>-macos-arm64.tar.xz
 ```
 
-Each archive should extract to a directory containing `bin/clangd` and
-`bin/clang-format`.
+Each archive should extract to a directory containing `bin/clangd` and`r`n`bin/clang-format`. LLVM 21.1.0 has no official macOS binary archive, so this`r`nworkflow currently publishes Windows x64 and Linux x64 assets only.
+

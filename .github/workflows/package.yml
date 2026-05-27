@@ -20,31 +20,15 @@ jobs:
         include:
           - platform: windows
             arch: x64
-            url: https://github.com/xmake-mirror/llvm-windows/releases/download/21.1.0/clang+llvm-21.1.0-win64.zip
-            archive_name: llvm.zip
-            archive_kind: zip
+            url: https://github.com/llvm/llvm-project/releases/download/llvmorg-21.1.0/clang+llvm-21.1.0-x86_64-pc-windows-msvc.tar.xz
+            archive_name: llvm.tar.xz
+            archive_kind: tar.xz
             clangd: clangd.exe
             clang_format: clang-format.exe
             output_ext: zip
           - platform: linux
             arch: x64
-            url: https://github.com/llvm/llvm-project/releases/download/llvmorg-21.1.0/clang+llvm-21.1.0-x86_64-linux-gnu-ubuntu-24.04.tar.xz
-            archive_name: llvm.tar.xz
-            archive_kind: tar.xz
-            clangd: clangd
-            clang_format: clang-format
-            output_ext: tar.xz
-          - platform: macos
-            arch: x64
-            url: https://github.com/llvm/llvm-project/releases/download/llvmorg-21.1.0/clang+llvm-21.1.0-x86_64-apple-darwin.tar.xz
-            archive_name: llvm.tar.xz
-            archive_kind: tar.xz
-            clangd: clangd
-            clang_format: clang-format
-            output_ext: tar.xz
-          - platform: macos
-            arch: arm64
-            url: https://github.com/llvm/llvm-project/releases/download/llvmorg-21.1.0/clang+llvm-21.1.0-arm64-apple-darwin.tar.xz
+            url: https://github.com/llvm/llvm-project/releases/download/llvmorg-21.1.0/LLVM-21.1.0-Linux-X64.tar.xz
             archive_name: llvm.tar.xz
             archive_kind: tar.xz
             clangd: clangd
@@ -62,11 +46,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p extract package/bin
-          if [ '${{ matrix.archive_kind }}' = 'zip' ]; then
-            unzip -q '${{ matrix.archive_name }}' -d extract
-          else
-            tar -xf '${{ matrix.archive_name }}' -C extract
-          fi
+          tar -xf '${{ matrix.archive_name }}' -C extract
           clangd_path=$(find extract -type f -path '*/bin/${{ matrix.clangd }}' | head -n 1)
           clang_format_path=$(find extract -type f -path '*/bin/${{ matrix.clang_format }}' | head -n 1)
           test -n "$clangd_path"
