@@ -13,11 +13,14 @@
     end
 
     on_install(function (package)
-        os.cp("*", package:installdir())
+        local ext = is_host("windows") and ".exe" or ""
+        os.mkdir(package:installdir("bin"))
+        os.cp("clangd" .. ext, package:installdir("bin"))
+        os.cp("clang-format" .. ext, package:installdir("bin"))
     end)
 
     on_test(function (package)
-        local ext = package:is_plat("windows") and ".exe" or ""
+        local ext = is_host("windows") and ".exe" or ""
         assert(os.isfile(path.join(package:installdir(), "bin", "clangd" .. ext)))
         assert(os.isfile(path.join(package:installdir(), "bin", "clang-format" .. ext)))
     end)
